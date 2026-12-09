@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CYD panel pages.json",
+  "description": "Config for the CYD touch panel. Place next to pages.json; reference it with \"$schema\": \"pages.schema.json\" as the first key.",
+  "type": "object",
+  "required": ["version", "pages"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "integer", "minimum": 1 },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "required": ["title"],
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": "string", "minLength": 1, "maxLength": 11 },
+          "type": { "enum": ["entities", "board", "haptics"], "description": "entities (default) = HA button grid; board = on-device sensors; haptics = effect test page" },
+          "mode": { "type": "integer", "minimum": 0, "maximum": 4, "description": "haptics only: 0 effects, 1 low sweep, 2 high sweep, 3 hi-fx, 4 sub sweep" },
+          "cells": {
+            "type": "array",
+            "maxItems": 11,
+            "items": {
+              "type": "object",
+              "required": ["entity"],
+              "additionalProperties": false,
+              "properties": {
+                "entity": { "type": "string", "maxLength": 55, "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$" },
+                "entity2": { "type": "string", "maxLength": 55, "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+$", "description": "optional second entity: one button drives both (group)" },
+                "label": { "type": "string", "minLength": 1, "maxLength": 17 },
+                "type": { "enum": ["power"], "description": "power = live watts + 24h sparkline (sensor entity)" },
+                "history": { "const": "24h", "description": "sparkline window (only 24h supported)" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

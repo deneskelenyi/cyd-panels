@@ -1,0 +1,39 @@
+{
+  "$schema": "pages.schema.json",
+  "version": 1,
+  "pages": [
+    {
+      "title": "House",
+      "cells": [
+        { "entity": "sensor.example_house_power", "label": "House", "type": "power", "history": "24h" },
+        { "entity": "sensor.example_office_power", "label": "Office", "type": "power", "history": "24h" },
+        { "entity": "light.example_living_room", "label": "Living Room" },
+        { "entity": "fan.example_bedroom_fan", "label": "Bedroom Fan" },
+        { "entity": "light.example_balcony", "label": "Balcony" },
+        { "entity": "switch.example_switch", "label": "Switch" },
+        { "entity": "light.example_rgb_1", "label": "RGB Pair", "entity2": "light.example_rgb_2" },
+        { "entity": "light.example_kitchen", "label": "Kitchen" },
+        { "entity": "light.example_hallway", "label": "Hallway" },
+        { "entity": "light.example_desk", "label": "Desk" },
+        { "entity": "light.example_porch", "label": "Porch" }
+      ]
+    },
+    {
+      "title": "Fun",
+      "cells": [
+        { "entity": "scene.example_movie_time", "label": "Movie" },
+        { "entity": "scene.example_dimmed", "label": "Dimmed" },
+        { "entity": "media_player.example_speaker", "label": "Speaker" },
+        { "entity": "input_boolean.example_quiet_mode", "label": "Quiet" },
+        { "entity": "button.example_goodnight", "label": "Goodnight" }
+      ]
+    },
+    {
+      "title": "More",
+      "cells": [
+        { "entity": "light.example_night_light", "label": "Night Light" },
+        { "entity": "automation.example_morning", "label": "Morning" }
+      ]
+    }
+  ]
+}

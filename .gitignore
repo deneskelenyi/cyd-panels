@@ -1,0 +1,5 @@
+.env
+**/secrets.h
+build/
+.DS_Store
+cyd_ha_buttons/entities.h

@@ -813,9 +813,16 @@ void hapKillCb(void*) {
 esp_timer_handle_t ledFlashTimer = NULL;
 unsigned long ledFlashEnd = 0;
 unsigned long lastLedStatus = 0;
+int8_t linkLedOverride = -1;   // P1 serial link LED demo: -1 auto, 0 off, 1 red, 2 green, 3 blue
 
 void ledShowStatus() {
   if ((long)(millis() - ledFlashEnd) < 0) return;   // tap blink in progress
+  if (linkLedOverride >= 0) {                       // serial-link demo owns the LED
+    ledcWrite(LED_R, linkLedOverride == 1 ? 128 : 255);
+    ledcWrite(LED_G, linkLedOverride == 2 ? 128 : 255);
+    ledcWrite(LED_B, linkLedOverride == 3 ? 128 : 255);
+    return;
+  }
   uint8_t r = 255, g = 255, b = 255;
   if (WiFi.status() != WL_CONNECTED) { r = 251; g = 253; }   // faint orange
   else if (haOk) { g = 252; }                                // faint green
@@ -1243,6 +1250,37 @@ void connectWiFi() {
 }
 
 // ---------------- grid touch ----------------
+
+// ---- P1 serial link (UART0, shared with the USB console) ----
+// In:  newline-terminated "ping" or "led <0-3>"
+// Out: {"hello":"cyd35"} at boot, {"pong":ms}, {"led":n}, {"tap":...,"svc":...}
+char linkBuf[72];
+uint8_t linkLen = 0;
+void linkEmitTap(const char* id, const char* svc) {
+  Serial.printf("{\"tap\":\"%s\",\"svc\":\"%s\"}\n", id, svc);
+}
+void handleSerialLink() {
+  while (Serial.available()) {
+    char c = (char)Serial.read();
+    if (c == '\r') continue;
+    if (c != '\n') {
+      if (linkLen < sizeof(linkBuf) - 1) linkBuf[linkLen++] = c;
+      continue;
+    }
+    linkBuf[linkLen] = 0;
+    linkLen = 0;
+    if (!strcmp(linkBuf, "ping")) {
+      Serial.printf("{\"pong\":%lu}\n", millis());
+    } else if (!strncmp(linkBuf, "led ", 4)) {
+      linkLedOverride = constrain(atoi(linkBuf + 4), 0, 3);
+      ledShowStatus();
+      Serial.printf("{\"led\":%d}\n", linkLedOverride);
+    } else if (linkBuf[0]) {
+      Serial.println("{\"err\":\"?\"}");
+    }
+  }
+}
+
 void handleTouch() {
   tp.read();
   bool down = tp.isTouched;
@@ -1316,10 +1354,13 @@ void handleTouch() {
     return;
   }
 
+
+
   drawCell(idx, true);
   bool combinedOn = stateIsOn(states[idx]) || stateIsOn(states2[idx]);
   String svc = serviceFor(ents()[idx].id, combinedOn ? "on" : "off");
   Serial.printf("tap %s -> %s\n", ents()[idx].id, svc.c_str());
+  linkEmitTap(ents()[idx].id, svc.c_str());
   String d = domainOf(ents()[idx].id);
   if (svc == "toggle") {
     states[idx] = combinedOn ? "off" : "on";
@@ -1419,10 +1460,12 @@ void setup() {
   for (int i = 0; i < MAX_BUTTONS; i++) snapshotCell(i);
   lastHistFetch = millis();
   fetchPowerHistories();
+  Serial.println("{\"hello\":\"cyd35\"}");
   if (currentPage == 0) { drawCell(0, false); drawCell(1, false); }
 }
 
 void loop() {
+  handleSerialLink();
   updateBacklight();   // ambient auto-dim keeps working even while the modal is open
   updateClimate();     // DHT11 on GPIO22, every 5s
   hapticUpdate();      // advance any playing haptic effect
